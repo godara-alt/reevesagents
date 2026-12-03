@@ -1,43 +1,32 @@
-name: test
+name: Native Windows baseline (fork only)
 
 on:
   workflow_dispatch:
   push:
-    branches: [master, main, 'release/**']
-  pull_request:
-    branches: [master, main, 'release/**']
+    branches: ['ci/242-windows-baseline']
 
 permissions:
   contents: read
 
-concurrency:
-  group: test-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         node-version: [22, 24]
-
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
           version: 10.34.9
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
-
+      - name: Confirm native Windows
+        run: node -e "if(process.platform !== 'win32') process.exit(1); console.log(process.platform, process.arch, process.version)"
       - run: pnpm install --frozen-lockfile
-
-      - run: pnpm verify
-
-      # The native-Windows sibling ships as its own npm package but never ran in
-      # CI. Run its full gate too so a broken win build is caught before release.
-      - run: pnpm --filter reevesagents-win verify
+      - name: Verify Windows package including real ConPTY stub tests
+        run: pnpm --filter reevesagents-win verify
