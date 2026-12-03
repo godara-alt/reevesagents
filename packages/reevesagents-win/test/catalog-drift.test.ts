@@ -16,9 +16,11 @@ function read(rel: string): string {
 function extractFunction(src: string, name: string): string {
   const start = src.indexOf(`export function ${name}(`)
   if (start < 0) throw new Error(`function not found in original: ${name}`)
-  const end = src.indexOf('\n}\n', start)
-  if (end < 0) throw new Error(`function end not found: ${name}`)
-  return src.slice(start, end + 2)
+  const boundary = /\r?\n}\r?\n/g
+  boundary.lastIndex = start
+  const end = boundary.exec(src)
+  if (!end) throw new Error(`function end not found: ${name}`)
+  return src.slice(start, end.index + end[0].indexOf('}') + 1)
 }
 
 // A const/interface declaration from its start marker to the newline where its
@@ -40,6 +42,11 @@ function extractDeclaration(src: string, marker: string): string {
 }
 
 describe('catalog drift', () => {
+  it.each(['\n', '\r\n'])('extracts function bodies with either line ending (%j)', eol => {
+    const body = ['export function example() {', '  return true', '}'].join(eol)
+    expect(extractFunction(body + eol, 'example')).toBe(body)
+  })
+
   describe('byte-identical catalog copies', () => {
     for (const file of ['types.ts', 'provider-registry.ts', 'model-data.ts', 'model-discovery.ts']) {
       it(`shared/${file} is byte-identical to src/core/${file}`, () => {

@@ -30,7 +30,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Verify Windows package including real ConPTY stub tests
         run: pnpm --filter reevesagents-win verify
+      - name: Build native Windows package independently
+        if: success() || failure()
+        run: pnpm --filter reevesagents-win build
       - name: Exercise built Windows CLI
+        if: success() || failure()
         run: node packages/reevesagents-win/dist/cli.js --help
       - name: Test winmux and changed public peek behavior
+        if: success() || failure()
         run: pnpm exec vitest run test/winmux.test.ts test/runtime.test.ts -t 'parseArgs|targets|formats|keys|resolveHome|misc|limits public peek output'
+      - name: Build main CLI for live winmux tests
+        if: success() || failure()
+        run: pnpm exec tsup
+      - name: Run live native winmux daemon tests
+        if: success() || failure()
+        run: |
+          if (!(Test-Path dist/winmux.js)) { throw "Missing built winmux CLI" }
+          pnpm exec vitest run test/winmux-e2e.test.ts
