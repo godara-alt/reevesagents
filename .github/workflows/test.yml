@@ -33,5 +33,7 @@ jobs:
           fi
           tmux -V
       - run: pnpm install --frozen-lockfile
-      - name: Exercise production runtime against live tmux
+      - name: Build CLI for live public-surface checks
+        run: pnpm exec tsup
+      - name: Exercise production runtime and public surfaces against live tmux
         run: pnpm exec vitest run test/real-tmux-242.test.ts
