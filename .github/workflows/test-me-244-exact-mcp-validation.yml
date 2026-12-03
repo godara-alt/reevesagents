@@ -1,0 +1,48 @@
+name: Validate exact MCP tool selection
+
+on:
+  push:
+    branches: [test-me-244-exact-mcp-validation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Full standard verification
+        if: runner.os == 'Linux'
+        run: pnpm verify:release
+      - name: Windows typecheck
+        if: runner.os == 'Windows'
+        run: pnpm typecheck
+      - name: Windows lint
+        if: runner.os == 'Windows'
+        run: pnpm lint
+      - name: Windows MCP regression tests
+        if: runner.os == 'Windows'
+        run: pnpm exec vitest run test/mcp-server.test.ts
+      - name: Windows build
+        if: runner.os == 'Windows'
+        run: pnpm build
+      - name: Verify Windows package (upstream-supported Linux runner)
+        if: runner.os == 'Linux'
+        run: pnpm --filter reevesagents-win verify
+      - name: Real MCP stdio smoke test
+        run: node scripts/check-mcp-exact.mjs
