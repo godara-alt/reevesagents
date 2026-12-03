@@ -26,6 +26,22 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
-      - run: pnpm --filter reevesagents-win verify
-      - run: node scripts/check-mcp-core.mjs
+      - name: Full standard verification
+        if: runner.os == 'Linux'
+        run: pnpm verify
+      - name: Windows typecheck
+        if: runner.os == 'Windows'
+        run: pnpm typecheck
+      - name: Windows lint
+        if: runner.os == 'Windows'
+        run: pnpm lint
+      - name: Windows MCP regression tests
+        if: runner.os == 'Windows'
+        run: pnpm exec vitest run test/mcp-server.test.ts
+      - name: Windows build
+        if: runner.os == 'Windows'
+        run: pnpm build
+      - name: Native Windows package verification
+        run: pnpm --filter reevesagents-win verify
+      - name: Real MCP stdio smoke test
+        run: node scripts/check-mcp-core.mjs
