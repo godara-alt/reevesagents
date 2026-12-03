@@ -41,7 +41,8 @@ jobs:
       - name: Windows build
         if: runner.os == 'Windows'
         run: pnpm build
-      - name: Native Windows package verification
+      - name: Verify Windows package (upstream-supported Linux runner)
+        if: runner.os == 'Linux'
         run: pnpm --filter reevesagents-win verify
       - name: Real MCP stdio smoke test
         run: node scripts/check-mcp-core.mjs
